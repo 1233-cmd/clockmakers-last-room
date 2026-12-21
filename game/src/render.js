@@ -1,19 +1,23 @@
-// All drawing for The Clockmaker's Last Room: one lamplit room in a single frame,
-// drawn with canvas vector shapes (no image files, works fully offline).
+// All drawing for The Milk Frog's Midnight Store: one bright convenience store
+// in a single frame, canvas vector shapes only (no image files, fully offline).
+// The clerk is Tuantuan the yellow milk frog: black glasses, headphones, apron.
 const W = 1280, H = 720;
 const LAYOUT = {
-  cabinet: { x: 52, y: 148, w: 168, h: 392 },
-  desk: { x: 252, y: 398, w: 282, h: 182 },
-  drawer: { x: 292, y: 452, w: 202, h: 62 },
-  painting: { x: 566, y: 104, w: 272, h: 204 },
-  clock: { x: 876, y: 122, w: 104, h: 438 },
-  door: { x: 1036, y: 104, w: 196, h: 496 },
+  shelf: { x: 30, y: 148, w: 374, h: 356 },
+  fridge: { x: 422, y: 138, w: 196, h: 366 },
+  counter: { x: 636, y: 404, w: 372, h: 128 },
+  register: { x: 652, y: 292, w: 150, h: 118 },
+  microwave: { x: 884, y: 316, w: 118, h: 88 },
+  frog: { x: 742, y: 150, w: 176, h: 258 },
+  list: { x: 654, y: 446, w: 62, h: 44 },
+  door: { x: 1026, y: 104, w: 222, h: 428 },
   hintBtn: { x: 1052, y: 10, w: 96, h: 36 },
   resetBtn: { x: 1160, y: 10, w: 96, h: 36 },
-  invY: 646, slot: 76, slotGap: 12, invX: 330,
+  invY: 650, slot: 82, slotGap: 12, invX: 300,
 };
 
-const INK = '#f3e9d2', DIM = '#c9b995', GOLD = '#e8b64c', WOOD = '#5a3d26', WOOD2 = '#77522f';
+const INK = '#173a3a', TEAL = '#0e7c7b', MINT = '#bfe8d8', CREAM = '#fff6df';
+const CORAL = '#ff6b5e', SUN = '#ffd23f', SKY = '#7fd8e8';
 
 function rr(c, x, y, w, h, r) {
   c.beginPath();
@@ -22,491 +26,436 @@ function rr(c, x, y, w, h, r) {
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r);
   c.closePath();
 }
-function box(c, x, y, w, h, fill, stroke, r = 6) {
+function box(c, x, y, w, h, fill, stroke, r = 8) {
   rr(c, x, y, w, h, r);
   if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2.5; c.stroke(); }
 }
-function text(c, s, x, y, size, color = INK, align = 'left', weight = '600', font = 'Georgia, serif') {
-  c.fillStyle = color; c.font = `${weight} ${size}px ${font}`;
+function text(c, s, x, y, size, color = INK, align = 'left', weight = '700') {
+  c.fillStyle = color;
+  c.font = `${weight} ${size}px "Trebuchet MS", Verdana, sans-serif`;
   c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y);
 }
-function circle(c, x, y, r, fill, stroke) {
+function circle(c, x, y, r, fill, stroke, lw = 2.5) {
   c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
   if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+}
+function ellipse(c, x, y, rx, ry, fill, stroke) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2.5; c.stroke(); }
+}
+function star(c, x, y, r, fill) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.45 : r;
+    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+    i ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.closePath(); c.fillStyle = fill; c.fill();
+}
+function drawIcon(c, name, x, y, s) {
+  if (name === 'star') star(c, x, y, s * 0.55, '#ffb703');
+  else if (name === 'moon') {
+    circle(c, x, y, s * 0.42, '#ffe08a');
+    circle(c, x + s * 0.2, y - s * 0.14, s * 0.36, '#e8fbff');
+  } else if (name === 'melon') {
+    ellipse(c, x, y, s * 0.5, s * 0.4, '#57cc6a', '#2b8a3e');
+    c.strokeStyle = '#2b8a3e'; c.lineWidth = 2;
+    [-0.22, 0, 0.22].forEach(d => {
+      c.beginPath(); c.moveTo(x + d * s, y - s * 0.36);
+      c.quadraticCurveTo(x + d * s * 1.5, y, x + d * s, y + s * 0.36); c.stroke();
+    });
+  } else { // milk carton
+    box(c, x - s * 0.3, y - s * 0.42, s * 0.6, s * 0.84, '#ffffff', '#5aa9c9', 3);
+    box(c, x - s * 0.3, y - s * 0.42, s * 0.6, s * 0.24, '#5aa9c9', null, 3);
+    text(c, 'M', x, y + s * 0.16, s * 0.42, '#2b6f8e', 'center', '800');
+  }
 }
 
-// ---- item icons, drawn as little vector pictograms ----
+// ---- inventory item icons ----
 function drawItemIcon(c, id, x, y, s) {
-  c.save(); c.translate(x, y); c.scale(s / 48, s / 48);
-  if (id === 'note') {
-    box(c, -14, -18, 28, 36, '#efe3c2', '#a98f5f', 2);
-    c.strokeStyle = '#8a744a'; c.lineWidth = 2;
-    [-9, -2, 5].forEach(dy => { c.beginPath(); c.moveTo(-9, dy); c.lineTo(9, dy); c.stroke(); });
-    text(c, '☾', 0, 13, 13, '#8a744a', 'center');
-  } else if (id === 'brassKey' || id === 'crystalKey') {
-    const col = id === 'brassKey' ? GOLD : '#9fe8ff';
-    c.strokeStyle = col; c.lineWidth = 5; c.lineCap = 'round';
-    circle(c, -12, -10, 9, null, col);
-    c.beginPath(); c.moveTo(-6, -4); c.lineTo(16, 18); c.stroke();
-    c.beginPath(); c.moveTo(9, 11); c.lineTo(17, 5); c.moveTo(14, 16); c.lineTo(21, 10); c.stroke();
-    if (id === 'crystalKey') { circle(c, -12, -10, 4, '#dff7ff'); }
-  } else if (id === 'gear') {
-    c.fillStyle = '#b8c4d4';
-    for (let i = 0; i < 8; i++) {
-      c.save(); c.rotate(i * Math.PI / 4); c.fillRect(-4, -21, 8, 10); c.restore();
-    }
-    circle(c, 0, 0, 15, '#b8c4d4', '#7d8ea3');
-    circle(c, 0, 0, 6, '#2a2f3a', '#7d8ea3');
+  c.save(); c.translate(x, y); c.scale(s / 56, s / 56);
+  if (id === 'card') {
+    box(c, -24, -15, 48, 30, '#ff8fa3', '#c94f6d', 5);
+    box(c, -24, -15, 48, 8, '#ffd23f', null, 4);
+    star(c, -13, 5, 7, '#fff6df');
+    text(c, '★ ☾', 8, 6, 12, '#7a2340', 'center', '800');
+  } else if (id === 'iceKey' || id === 'brassKey') {
+    const ice = id === 'iceKey';
+    if (ice) box(c, -24, -24, 48, 48, 'rgba(160,225,250,0.55)', '#7fd8e8', 9);
+    const col = ice ? '#3d9bc4' : '#e8a81c';
+    c.strokeStyle = col; c.lineWidth = 6; c.lineCap = 'round';
+    circle(c, -12, -11, 10, null, col, 6);
+    c.beginPath(); c.moveTo(-5, -4); c.lineTo(17, 19); c.stroke();
+    c.beginPath(); c.moveTo(9, 12); c.lineTo(18, 6); c.moveTo(15, 18); c.lineTo(23, 12); c.stroke();
+    if (ice) { star(c, 14, -15, 6, '#ffffff'); star(c, -18, 14, 5, '#ffffff'); }
   }
   c.restore();
 }
 
-function drawSymbol(c, sym, x, y, r, color) {
-  c.save(); c.translate(x, y); c.strokeStyle = color; c.fillStyle = color; c.lineWidth = 3; c.lineCap = 'round';
-  if (sym === 'sun') {
-    circle(c, 0, 0, r * 0.45, color);
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4;
-      c.beginPath();
-      c.moveTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
-      c.lineTo(Math.cos(a) * r, Math.sin(a) * r); c.stroke();
-    }
-  } else if (sym === 'moon') {
-    c.beginPath(); c.arc(0, 0, r * 0.85, Math.PI * 0.35, Math.PI * 1.65); c.stroke();
-    c.beginPath(); c.arc(r * 0.45, 0, r * 0.68, Math.PI * 1.5, Math.PI * 0.5, true); c.stroke();
-  } else { // star
-    c.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.45 : r;
-      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-      i ? c.lineTo(px, py) : c.moveTo(px, py);
-    }
-    c.closePath(); c.fill();
-  }
+// ---- the clerk: Tuantuan, yellow milk frog, glasses + headphones ----
+function drawFrog(c, cx, cy, s, t, mood) {
+  c.save(); c.translate(cx, cy); c.scale(s, s);
+  const bob = Math.sin(t / 620) * 3;
+  c.translate(0, bob);
+  // body + apron
+  ellipse(c, 0, 108, 74, 78, '#ffd93b', '#d9a514');
+  ellipse(c, 0, 128, 46, 54, '#fff3c4');
+  box(c, -52, 66, 104, 112, '#0e7c7b', '#095e5d', 22);
+  box(c, -52, 66, 104, 30, '#12a19e', null, 14);
+  box(c, 0, 104, 50, 20, '#ffffff', '#095e5d', 4);
+  text(c, 'TUANTUAN', 25, 114, 8, INK, 'center', '800');
+  star(c, -26, 140, 13, '#ffd23f');
+  // arms resting toward the counter
+  c.strokeStyle = '#f2c41c'; c.lineWidth = 22; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-58, 92); c.quadraticCurveTo(-92, 132, -76, 168); c.stroke();
+  c.beginPath(); c.moveTo(58, 92); c.quadraticCurveTo(92, 132, 76, 168); c.stroke();
+  circle(c, -76, 170, 14, '#ffd93b', '#d9a514');
+  circle(c, 76, 170, 14, '#ffd93b', '#d9a514');
+  // head
+  ellipse(c, 0, 0, 82, 70, '#ffd93b', '#d9a514');
+  ellipse(c, 0, 34, 52, 34, '#fff3c4');
+  // eye bumps
+  circle(c, -42, -52, 24, '#ffd93b', '#d9a514');
+  circle(c, 42, -52, 24, '#ffd93b', '#d9a514');
+  circle(c, -42, -50, 13, '#ffffff');
+  circle(c, 42, -50, 13, '#ffffff');
+  const look = mood === 'win' ? 0 : Math.sin(t / 1400) * 3;
+  circle(c, -42 + look, -49, 6.5, '#173a3a');
+  circle(c, 42 + look, -49, 6.5, '#173a3a');
+  circle(c, -44 + look, -52, 2.2, '#ffffff');
+  circle(c, 40 + look, -52, 2.2, '#ffffff');
+  // black glasses over both eyes
+  c.strokeStyle = '#1c1c22'; c.lineWidth = 6;
+  rr(c, -74, -76, 62, 52, 16); c.stroke();
+  rr(c, 12, -76, 62, 52, 16); c.stroke();
+  c.beginPath(); c.moveTo(-12, -58); c.lineTo(12, -58); c.stroke();
+  c.beginPath(); c.moveTo(-74, -60); c.lineTo(-84, -66); c.moveTo(74, -60); c.lineTo(84, -66); c.stroke();
+  // cheeks, nose, smile
+  ellipse(c, -56, 16, 13, 8, 'rgba(255,130,130,0.75)');
+  ellipse(c, 56, 16, 13, 8, 'rgba(255,130,130,0.75)');
+  c.strokeStyle = '#b97e10'; c.lineWidth = 3.5; c.lineCap = 'round';
+  c.beginPath();
+  if (mood === 'win') c.arc(0, 14, 26, 0.15 * Math.PI, 0.85 * Math.PI);
+  else c.arc(0, 8, 24, 0.2 * Math.PI, 0.8 * Math.PI);
+  c.stroke();
+  // headphones: band + teal ear cups with a music note
+  c.strokeStyle = '#1c1c22'; c.lineWidth = 11;
+  c.beginPath(); c.arc(0, -6, 88, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  box(c, -102, -34, 30, 58, '#0e7c7b', '#173a3a', 13);
+  box(c, 72, -34, 30, 58, '#0e7c7b', '#173a3a', 13);
+  text(c, '♪', -87, -4, 24, '#ffffff', 'center', '800');
+  text(c, '♪', 87, -4, 24, '#ffffff', 'center', '800');
   c.restore();
 }
 
-function drawRoomShell(c, t) {
-  // wallpaper
-  const wall = c.createLinearGradient(0, 56, 0, 480);
-  wall.addColorStop(0, '#2e3a4a'); wall.addColorStop(1, '#243040');
-  c.fillStyle = wall; c.fillRect(0, 56, W, 424);
-  c.fillStyle = 'rgba(232,182,76,0.07)';
-  for (let x = 24; x < W; x += 48) for (let y = 84; y < 470; y += 48) {
-    c.save(); c.translate(x + ((y / 48) % 2) * 24, y); c.rotate(Math.PI / 4);
-    c.fillRect(-4, -4, 8, 8); c.restore();
-  }
-  // wainscot + skirting
-  c.fillStyle = '#1c2735'; c.fillRect(0, 440, W, 40);
-  c.fillStyle = GOLD; c.fillRect(0, 438, W, 3);
-  for (let x = 30; x < W; x += 130) box(c, x, 448, 104, 24, null, 'rgba(201,185,149,0.25)', 3);
-  // floorboards in perspective
-  const floor = c.createLinearGradient(0, 480, 0, 646);
-  floor.addColorStop(0, '#4a3421'); floor.addColorStop(1, '#2e2013');
-  c.fillStyle = floor; c.fillRect(0, 480, W, 166);
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 2;
-  for (let i = -6; i <= 14; i++) {
-    c.beginPath(); c.moveTo(640 + i * 70, 480); c.lineTo(640 + i * 130, 646); c.stroke();
-  }
-  [512, 552, 600].forEach(y => { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); });
-  // rug
-  c.save(); c.translate(640, 592); c.scale(1, 0.32);
-  circle(c, 0, 0, 300, '#6e2f35'); circle(c, 0, 0, 268, null, GOLD);
-  circle(c, 0, 0, 210, '#7d383f'); circle(c, 0, 0, 150, null, 'rgba(232,182,76,0.6)');
-  c.restore();
-  // warm lamp glow + moonlight shaft
-  const glow = c.createRadialGradient(392, 330, 20, 392, 330, 430);
-  glow.addColorStop(0, 'rgba(255,190,90,0.34)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
-  c.fillStyle = glow; c.fillRect(0, 56, W, 590);
-  const flicker = 0.05 + 0.015 * Math.sin(t / 90);
-  const glow2 = c.createRadialGradient(1134, 300, 10, 1134, 300, 320);
-  glow2.addColorStop(0, `rgba(160,200,255,${flicker + 0.05})`); glow2.addColorStop(1, 'rgba(160,200,255,0)');
-  c.fillStyle = glow2; c.fillRect(800, 56, 480, 590);
-}
-
-function drawCabinet(c, st) {
-  const { x, y, w, h } = LAYOUT.cabinet;
-  box(c, x, y, w, h, WOOD, '#2c1c0e', 8);
-  box(c, x + 10, y + 10, w - 20, h - 20, '#3d2a18', WOOD2, 6);
-  // shelves of books; three spines carry the dial clue in plain sight: 4 · 1 · 9
-  const shelfYs = [y + 118, y + 228, y + 338];
-  const palette = ['#7d383f', '#2f5d50', '#31517d', '#8a6a2f', '#5b3a6e', '#74624a'];
-  shelfYs.forEach((sy, si) => {
-    let bx = x + 20;
-    for (let i = 0; bx < x + w - 34; i++) {
-      const bw = 15 + ((i * 7 + si * 5) % 9), bh = 72 + ((i * 11 + si) % 22);
-      c.fillStyle = palette[(i + si * 2) % palette.length];
-      c.fillRect(bx, sy - bh, bw, bh);
-      c.fillStyle = 'rgba(243,233,210,0.75)'; c.fillRect(bx + 2, sy - bh + 8, bw - 4, 3);
-      bx += bw + 3;
-    }
-    c.fillStyle = WOOD2; c.fillRect(x + 14, sy, w - 28, 8);
+// ---- room pieces ----
+function drawShelf(c, st) {
+  const { x, y, w, h } = LAYOUT.shelf;
+  box(c, x, y, w, h, '#fff1d6', '#d9a05b', 10);
+  text(c, 'SNACKS · 24H', x + w / 2, y + 24, 21, CORAL, 'center', '800');
+  const rows = [
+    [['MILK', '$5', '#5aa9c9', true], ['BREAD', '$2', '#f4a259', false], ['EGGS', '$6', '#ffd23f', false], ['RICE', '$4', '#90be6d', false]],
+    [['PUDDING', '$8', '#ff8fa3', true], ['CANDY', '$1', '#c77dff', false], ['CHIPS', '$3', '#ffb703', false], ['CAKE', '$9', '#ff6b5e', false]],
+    [['SODA', '$3', '#43d17c', true], ['TEA', '$2', '#8ecae6', false], ['JUICE', '$4', '#fb8500', false], ['SOUP', '$7', '#e07a5f', false]],
+  ];
+  rows.forEach((row, ri) => {
+    const ry = y + 52 + ri * 102;
+    row.forEach(([name, price, col, clue], ci) => {
+      const px = x + 18 + ci * 90;
+      box(c, px, ry, 76, 74, col, 'rgba(23,58,58,0.35)', 9);
+      box(c, px, ry, 76, 20, 'rgba(255,255,255,0.75)', null, 8);
+      text(c, name, px + 38, ry + 42, name.length > 5 ? 14 : 16, '#ffffff', 'center', '800');
+      circle(c, px + 38, ry + 62, 7, 'rgba(255,255,255,0.9)');
+      // price tag — the three clue tags glow gold, hidden in plain sight
+      circle(c, px + 66, ry + 6, clue ? 17 : 14, clue ? SUN : '#ffffff', clue ? '#d9a514' : '#b08968', 2.5);
+      text(c, price, px + 66, ry + 7, clue ? 16 : 13, INK, 'center', '800');
+    });
+    box(c, x + 10, ry + 78, w - 20, 10, '#d9a05b', null, 4);
   });
-  // the three numbered spines, front and centre on the middle shelf
-  [['4', '#a33b3b'], ['1', '#31517d'], ['9', '#2f5d50']].forEach(([n, col], i) => {
-    const bx = x + 52 + i * 26;
-    c.fillStyle = col; c.fillRect(bx, shelfYs[1] - 92, 22, 92);
-    c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(bx + 2, shelfYs[1] - 90, 18, 88);
-    text(c, n, bx + 11, shelfYs[1] - 46, 24, '#ffe9b0', 'center', '700');
+}
+
+function drawFridge(c, st, t) {
+  const { x, y, w, h } = LAYOUT.fridge;
+  box(c, x, y, w, h, '#dff6fb', '#5aa9c9', 12);
+  box(c, x + 12, y + 46, w - 24, h - 112, '#bdeaf7', '#5aa9c9', 9);
+  text(c, 'COLD DRINKS', x + w / 2, y + 24, 18, '#2b6f8e', 'center', '800');
+  const cols = ['#ff6b5e', '#ffb703', '#43d17c', '#c77dff', '#4cc9f0', '#ff8fa3'];
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) {
+    const bx = x + 30 + i * 30, by = y + 66 + r * 58;
+    box(c, bx, by, 20, 42, cols[(r * 5 + i) % cols.length], 'rgba(23,58,58,0.25)', 6);
+    box(c, bx + 5, by - 7, 10, 9, '#ffffff', 'rgba(23,58,58,0.25)', 2);
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x + 34, y + h - 84); c.lineTo(x + 84, y + 70); c.stroke();
+  // three icon dials along the bottom — lock #2
+  box(c, x + 10, y + h - 60, w - 20, 50, st.fridgeOpen ? '#d8f3dc' : '#fff6df', '#d9a05b', 9);
+  st.dials.forEach((v, i) => {
+    const cx = x + 48 + i * 52, cy = y + h - 35;
+    circle(c, cx, cy, 21, '#ffffff', st.fridgeOpen ? '#43d17c' : '#d9a05b', 3);
+    drawIcon(c, ICONS[v], cx, cy, 30);
   });
-  if (!st.cabinetOpen) {
-    // glass door with brass lock; the gear glints inside
-    c.fillStyle = 'rgba(170,210,235,0.13)'; c.fillRect(x + 12, y + 12, w - 24, h - 24);
-    c.strokeStyle = 'rgba(220,240,255,0.35)'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(x + 30, y + h - 30); c.lineTo(x + w - 46, y + 40); c.stroke();
-    drawItemIcon(c, 'gear', x + w / 2, y + 66, 44);
-    circle(c, x + w - 26, y + h / 2, 13, GOLD, '#8a6420');
-    circle(c, x + w - 26, y + h / 2 - 3, 4, '#2c1c0e');
-    c.fillStyle = '#2c1c0e'; c.fillRect(x + w - 28, y + h / 2, 4, 8);
-    text(c, 'LOCKED', x + w / 2, y + h - 26, 15, DIM, 'center', '700');
-  } else {
-    text(c, 'OPEN', x + w / 2, y + h - 26, 15, '#9fe8a8', 'center', '700');
+  if (st.fridgeOpen && !st.thawed && !hasItem(st, 'iceKey') && !hasItem(st, 'brassKey')) {
+    star(c, x + w / 2, y + 120, 16 + Math.sin(t / 200) * 3, '#ffffff');
   }
 }
 
-function drawDesk(c, st, t) {
-  const { x, y, w } = LAYOUT.desk;
-  // lamp
-  const flick = Math.sin(t / 120) * 2;
-  c.strokeStyle = '#22262f'; c.lineWidth = 6; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(x + 66, y); c.lineTo(x + 66, y - 74); c.lineTo(x + 108, y - 104); c.stroke();
-  c.fillStyle = '#1f6f5b';
-  c.beginPath(); c.moveTo(x + 76, y - 82); c.lineTo(x + 142, y - 82); c.lineTo(x + 128, y - 118); c.lineTo(x + 90, y - 118); c.closePath(); c.fill();
-  circle(c, x + 109, y - 80 + flick * 0.3, 10, '#ffd98a');
-  // papers, ink, pocket watch on the desktop
-  box(c, x + 150, y - 16, 74, 12, '#efe3c2', '#a98f5f', 2);
-  box(c, x + 158, y - 24, 62, 10, '#e4d5ae', '#a98f5f', 2);
-  circle(c, x + 246, y - 12, 15, GOLD, '#8a6420');
-  circle(c, x + 246, y - 12, 11, '#fdf6df');
-  c.strokeStyle = '#333'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(x + 246, y - 12); c.lineTo(x + 246, y - 20);
-  c.moveTo(x + 246, y - 12); c.lineTo(x + 252, y - 9); c.stroke();
-  // desk body + legs
-  box(c, x, y, w, 26, WOOD2, '#2c1c0e', 4);
-  box(c, x + 14, y + 26, w - 28, 104, WOOD, '#2c1c0e', 6);
-  c.fillStyle = '#3d2a18'; c.fillRect(x + 26, y + 130, 20, 52); c.fillRect(x + w - 46, y + 130, 20, 52);
-  // the keypad drawer (lock 1)
-  const d = LAYOUT.drawer;
-  box(c, d.x, d.y, d.w, d.h, st.drawerOpen ? '#2c1c0e' : '#6b4a2c', GOLD, 6);
-  if (st.drawerOpen) {
-    box(c, d.x + 8, d.y + 8, d.w - 16, d.h - 16, '#191007', null, 4);
-    text(c, 'drawer open — empty now', d.x + d.w / 2, d.y + d.h / 2, 16, DIM, 'center');
-  } else {
-    // miniature keypad plate on the drawer front
-    box(c, d.x + d.w / 2 - 34, d.y + 8, 68, 46, '#20242e', '#8a93a5', 5);
-    for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++)
-      circle(c, d.x + d.w / 2 - 20 + col * 20, d.y + 19 + r * 14, 5, '#39404f', '#9aa5b8');
-    circle(c, d.x + 26, d.y + d.h / 2, 7, '#e05252', '#7d2222');
-    text(c, 'KEYPAD LOCK', d.x + d.w / 2, d.y + d.h - 9, 12, '#ffe9b0', 'center', '700');
+function drawCounter(c, st) {
+  const { x, y, w, h } = LAYOUT.counter;
+  // microwave with a little window
+  const m = LAYOUT.microwave;
+  box(c, m.x, m.y, m.w, m.h, '#f1fa8c', '#b8a642', 10);
+  box(c, m.x + 10, m.y + 12, 72, 52, '#264653', '#173a3a', 6);
+  if (st.thawed) star(c, m.x + 46, m.y + 38, 15, SUN);
+  else text(c, '◷', m.x + 46, m.y + 39, 30, '#a8dadc', 'center');
+  circle(c, m.x + 98, m.y + 26, 10, '#ffffff', '#b8a642');
+  box(c, m.x + 88, m.y + 46, 20, 30, '#ffffff', '#b8a642', 4);
+  text(c, 'WARM-UP', m.x + m.w / 2, m.y - 12, 13, TEAL, 'center', '800');
+  // register with keypad — lock #1
+  const r = LAYOUT.register;
+  box(c, r.x, r.y + 34, r.w, 62, '#ff8fa3', '#c94f6d', 10);
+  box(c, r.x + 22, r.y, 106, 44, '#264653', '#173a3a', 8);
+  text(c, st.registerOpen ? 'OPEN ♪' : '¥ · · ·', r.x + 75, r.y + 23, 19, '#7bf1a8', 'center', '800');
+  for (let i = 0; i < 9; i++) {
+    box(c, r.x + 16 + (i % 3) * 34, r.y + 44 + Math.floor(i / 3) * 16, 28, 12, '#ffffff', '#c94f6d', 3);
   }
-}
-
-function drawPaintingAndSafe(c, st) {
-  const p = LAYOUT.painting;
-  if (st.safeRevealed) {
-    // the painting has swung aside: a dial safe sits in the wall (lock 2)
-    box(c, p.x + 26, p.y + 14, p.w - 52, p.h - 28, '#39404f', '#14181f', 10);
-    box(c, p.x + 40, p.y + 28, p.w - 80, p.h - 56, '#454f61', '#22262f', 8);
-    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-    circle(c, cx, cy, 52, '#2a2f3a', GOLD);
-    circle(c, cx, cy, 40, '#39404f', '#8a93a5');
-    for (let i = 0; i < 10; i++) {
-      const a = i * Math.PI / 5 - Math.PI / 2;
-      text(c, String(i), cx + Math.cos(a) * 32, cy + Math.sin(a) * 32, 13, DIM, 'center', '700');
-    }
-    c.strokeStyle = GOLD; c.lineWidth = 4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 30); c.stroke();
-    circle(c, cx, cy, 8, GOLD, '#8a6420');
-    text(c, st.safeOpen ? 'SAFE OPEN' : 'DIAL SAFE', cx, p.y + p.h - 24, 15,
-      st.safeOpen ? '#9fe8a8' : '#ffe9b0', 'center', '700');
-    // swung painting, edge-on at the side
-    c.save(); c.translate(p.x + p.w - 6, p.y); c.transform(0.24, 0.06, 0, 1, 0, 0);
-    box(c, 0, 0, p.w, p.h, '#8a6420', '#5c4212', 4);
-    c.fillStyle = '#7fa6c9'; c.fillRect(14, 14, p.w - 28, p.h - 28);
-    c.restore();
-    return;
+  box(c, r.x + 118, r.y + 44, 22, 44, SUN, '#d9a514', 5);
+  text(c, '⌨', r.x + 129, r.y + 67, 17, INK, 'center', '800');
+  // drawer under the register slides out when open
+  if (st.registerOpen) {
+    box(c, r.x + 6, r.y + 96, r.w - 12, 20, '#ffd6de', '#c94f6d', 5);
+    circle(c, r.x + 40, r.y + 106, 7, SUN, '#d9a514');
+    circle(c, r.x + 66, r.y + 106, 7, '#c0c8d4', '#7d8ea3');
+    circle(c, r.x + 92, r.y + 106, 7, '#90be6d', '#5a8a3c');
   }
-  // gilt frame; the picture hides the clue in plain sight: a clock tower at 7:24
-  box(c, p.x, p.y, p.w, p.h, '#8a6420', '#5c4212', 6);
-  box(c, p.x + 10, p.y + 10, p.w - 20, p.h - 20, GOLD, null, 4);
-  const ix = p.x + 20, iy = p.y + 20, iw = p.w - 40, ih = p.h - 40;
-  const sky = c.createLinearGradient(0, iy, 0, iy + ih);
-  sky.addColorStop(0, '#1d2c4e'); sky.addColorStop(0.7, '#4a5f8a'); sky.addColorStop(1, '#c98a4b');
-  c.fillStyle = sky; c.fillRect(ix, iy, iw, ih);
-  // stars + crescent moon
-  c.fillStyle = '#fff3c9';
-  [[30, 22], [70, 14], [120, 30], [180, 16], [215, 40], [52, 48], [200, 66]].forEach(([dx, dy]) =>
-    c.fillRect(ix + dx, iy + dy, 3, 3));
-  circle(c, ix + iw - 34, iy + 32, 15, '#f7ead0');
-  circle(c, ix + iw - 26, iy + 28, 13, '#26365c');
-  // rooftops
-  c.fillStyle = '#141c2e';
-  c.beginPath(); c.moveTo(ix, iy + ih);
-  c.lineTo(ix, iy + ih - 34); c.lineTo(ix + 52, iy + ih - 58); c.lineTo(ix + 96, iy + ih - 34);
-  c.lineTo(ix + 150, iy + ih - 52); c.lineTo(ix + iw, iy + ih - 30); c.lineTo(ix + iw, iy + ih);
-  c.closePath(); c.fill();
-  c.fillStyle = '#ffd98a';
-  [[26, 128], [66, 140], [176, 132], [206, 144]].forEach(([dx, dy]) => c.fillRect(ix + dx, iy + dy, 7, 9));
-  // clock tower, hands frozen at 7:24
-  const tx = ix + iw / 2;
-  c.fillStyle = '#232f47'; c.fillRect(tx - 26, iy + 52, 52, ih - 52);
-  c.fillStyle = '#10182a';
-  c.beginPath(); c.moveTo(tx - 34, iy + 54); c.lineTo(tx, iy + 14); c.lineTo(tx + 34, iy + 54); c.closePath(); c.fill();
-  circle(c, tx, iy + 86, 24, '#fdf6df', GOLD);
-  c.strokeStyle = '#22262f'; c.lineCap = 'round';
-  c.lineWidth = 4; c.beginPath(); c.moveTo(tx, iy + 86);
-  c.lineTo(tx + Math.sin(7.4 / 12 * Math.PI * 2) * 13, iy + 86 - Math.cos(7.4 / 12 * Math.PI * 2) * 13); c.stroke();
-  c.lineWidth = 3; c.beginPath(); c.moveTo(tx, iy + 86);
-  c.lineTo(tx + Math.sin(24 / 60 * Math.PI * 2) * 19, iy + 86 - Math.cos(24 / 60 * Math.PI * 2) * 19); c.stroke();
-  // sun · moon · star carved along the frame's foot
-  drawSymbol(c, 'sun', p.x + p.w / 2 - 52, p.y + p.h - 15, 10, '#5c4212');
-  drawSymbol(c, 'moon', p.x + p.w / 2, p.y + p.h - 15, 10, '#5c4212');
-  drawSymbol(c, 'star', p.x + p.w / 2 + 52, p.y + p.h - 15, 10, '#5c4212');
-}
-
-function drawClock(c, st, t) {
-  const { x, y, w, h } = LAYOUT.clock;
-  box(c, x, y, w, h, WOOD, '#2c1c0e', 10);
-  box(c, x + 8, y + 8, w - 16, 118, '#3d2a18', WOOD2, 8);
-  circle(c, x + w / 2, y + 66, 44, '#fdf6df', GOLD);
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
-    text(c, String(i === 0 ? 12 : i), x + w / 2 + Math.sin(a) * 34, y + 66 - Math.cos(a) * 34, 12, '#44403a', 'center', '700');
-  }
-  const mins = st.gearInClock ? (t / 1000) % 60 : 24;
-  const hrs = st.gearInClock ? 7 + ((t / 1000) % 3600) / 3600 : 7.4;
-  c.strokeStyle = '#22262f'; c.lineCap = 'round';
-  c.lineWidth = 5; c.beginPath(); c.moveTo(x + w / 2, y + 66);
-  c.lineTo(x + w / 2 + Math.sin(hrs / 12 * Math.PI * 2) * 24, y + 66 - Math.cos(hrs / 12 * Math.PI * 2) * 24); c.stroke();
-  c.lineWidth = 3; c.beginPath(); c.moveTo(x + w / 2, y + 66);
-  c.lineTo(x + w / 2 + Math.sin(mins / 60 * Math.PI * 2) * 34, y + 66 - Math.cos(mins / 60 * Math.PI * 2) * 34); c.stroke();
-  // pendulum case; an empty gear socket waits below the face
-  box(c, x + 16, y + 140, w - 32, h - 170, 'rgba(20,14,8,0.85)', WOOD2, 8);
-  const swing = st.gearInClock ? Math.sin(t / 480) * 0.32 : 0.18;
-  c.save(); c.translate(x + w / 2, y + 150); c.rotate(swing);
-  c.strokeStyle = GOLD; c.lineWidth = 4;
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 190); c.stroke();
-  circle(c, 0, 206, 24, GOLD, '#8a6420');
+  // counter body
+  box(c, x, y, w, h, '#0e7c7b', '#095e5d', 12);
+  box(c, x - 8, y - 14, w + 16, 26, '#ffd93b', '#d9a514', 10);
+  text(c, '★ MILK FROG MART ★', x + w / 2 + 34, y + 42, 23, '#ffffff', 'center', '800');
+  text(c, 'open all night · snacks · smiles', x + w / 2 + 34, y + 74, 15, MINT, 'center', '600');
+  // shopping list pinned on the counter — the clue that orders the prices
+  const l = LAYOUT.list;
+  c.save(); c.translate(l.x + l.w / 2, l.y + l.h / 2); c.rotate(-0.06);
+  box(c, -l.w / 2, -l.h / 2, l.w, l.h, '#ffffff', '#b08968', 4);
+  text(c, 'LIST', 0, -13, 12, CORAL, 'center', '800');
+  text(c, 'milk→pudding', 0, 2, 10.5, INK, 'center', '700');
+  text(c, '→soda ♪', 0, 15, 10.5, INK, 'center', '700');
   c.restore();
-  if (st.gearInClock) drawItemIcon(c, 'gear', x + w / 2, y + h - 44, 40);
-  else {
-    c.setLineDash([5, 5]); circle(c, x + w / 2, y + h - 44, 19, null, 'rgba(232,182,76,0.7)');
-    c.setLineDash([]);
-    text(c, 'a gear is missing', x + w / 2, y + h - 14, 12.5, DIM, 'center');
-  }
 }
 
 function drawDoor(c, st, t) {
-  const d = LAYOUT.door;
-  box(c, d.x - 12, d.y - 12, d.w + 24, d.h + 12, '#2c1c0e', null, 10);
+  const { x, y, w, h } = LAYOUT.door;
+  box(c, x - 8, y - 8, w + 16, h + 16, '#0e7c7b', '#095e5d', 14);
+  const g = c.createLinearGradient(x, y, x, y + h);
+  if (st.won) { g.addColorStop(0, '#ffd9a0'); g.addColorStop(1, '#ff9e7d'); }
+  else { g.addColorStop(0, '#14264d'); g.addColorStop(1, '#274b73'); }
+  box(c, x, y, w, h, g, null, 10);
   if (st.won) {
-    const light = c.createLinearGradient(d.x, 0, d.x + d.w, 0);
-    light.addColorStop(0, '#fff2c4'); light.addColorStop(1, '#ffd98a');
-    c.fillStyle = light; c.fillRect(d.x, d.y, d.w, d.h);
-    drawSymbol(c, 'sun', d.x + d.w / 2, d.y + 130, 44, '#e8a13c');
-    text(c, 'MORNING!', d.x + d.w / 2, d.y + 220, 30, '#7a4d12', 'center', '700');
-    // door swung open
-    c.save(); c.translate(d.x + d.w, d.y); c.transform(-0.32, 0.05, 0, 1, 0, 0);
-    box(c, 0, 0, d.w, d.h, '#4a3421', '#2c1c0e', 6);
-    c.restore();
-    return;
+    circle(c, x + w / 2, y + 150, 52, '#fff3b0');
+    star(c, x + 46, y + 80, 12, '#ffffff'); star(c, x + w - 46, y + 110, 10, '#ffffff');
+  } else {
+    drawIcon(c, 'moon', x + w - 48, y + 62, 52);
+    [[40, 60], [90, 110], [150, 46], [60, 170], [180, 150]].forEach(([dx, dy], i) =>
+      star(c, x + dx, y + dy, 7 + (i % 3) * 2, '#fff6df'));
+    // sleepy street lamp + rooftops outside
+    c.fillStyle = '#0d1b33';
+    c.fillRect(x, y + h - 90, w, 90);
+    circle(c, x + 44, y + h - 150, 13, '#ffe08a');
+    c.fillRect(x + 41, y + h - 150, 6, 80);
   }
-  box(c, d.x, d.y, d.w, d.h, '#4a3421', '#2c1c0e', 8);
-  [26, 196, 366].forEach(dy => box(c, d.x + 22, d.y + dy, d.w - 44, 128, null, 'rgba(232,182,76,0.35)', 6));
-  // three symbol rings (lock 3)
-  st.rings.forEach((sym, i) => {
-    const cx = d.x + d.w / 2, cy = d.y + 92 + i * 92;
-    circle(c, cx, cy, 36, '#2a2f3a', GOLD);
-    circle(c, cx, cy, 28, '#39404f', '#8a93a5');
-    drawSymbol(c, sym, cx, cy, 19, '#ffe9b0');
-  });
-  // crystal keyhole plate
-  box(c, d.x + d.w / 2 - 30, d.y + 392, 60, 76, '#20242e', GOLD, 8);
-  circle(c, d.x + d.w / 2, d.y + 420, 11, '#9fe8ff', '#4d7d99');
-  c.fillStyle = '#0d1420'; c.fillRect(d.x + d.w / 2 - 4, d.y + 424, 8, 24);
-  text(c, '3 RINGS + KEY', d.x + d.w / 2, d.y + d.h - 18, 13, '#ffe9b0', 'center', '700');
-  // plant beside the door
-  c.fillStyle = '#7d383f';
-  c.beginPath(); c.moveTo(d.x - 52, 596); c.lineTo(d.x - 12, 596); c.lineTo(d.x - 20, 548); c.lineTo(d.x - 44, 548); c.closePath(); c.fill();
-  c.strokeStyle = '#2f7d50'; c.lineWidth = 5; c.lineCap = 'round';
-  [[-32, 500], [-48, 516], [-16, 512], [-38, 488]].forEach(([dx, dy], i) => {
-    c.beginPath(); c.moveTo(d.x - 32, 552);
-    c.quadraticCurveTo(d.x + dx, 530, d.x + dx + Math.sin(t / 700 + i) * 3, dy); c.stroke();
-  });
+  c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 5;
+  c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.stroke();
+  // neon OPEN sign (ironic: the door is locked)
+  const flicker = st.won || Math.sin(t / 90) > -0.92;
+  box(c, x + 34, y + 196, w - 68, 52, 'rgba(20,38,77,0.72)', flicker ? '#ff8fa3' : '#7a4a5a', 12);
+  text(c, st.won ? 'SEE YOU ♪' : 'OPEN 24H', x + w / 2, y + 223, 27,
+    flicker ? '#ffb3c1' : '#8a5a68', 'center', '800');
+  // padlock + keyhole — lock #3
+  const lx = x + w / 2, ly = y + 316;
+  if (!st.won) {
+    c.strokeStyle = '#c0c8d4'; c.lineWidth = 9;
+    c.beginPath(); c.arc(lx, ly - 22, 24, Math.PI, 0); c.stroke();
+    box(c, lx - 36, ly - 24, 72, 62, SUN, '#d9a514', 10);
+    circle(c, lx, ly + 2, 10, INK);
+    c.fillStyle = INK; c.fillRect(lx - 4, ly + 2, 8, 18);
+  } else {
+    text(c, '🔓', lx, ly, 44, INK, 'center');
+  }
+  box(c, x + 18, y + h - 52, w - 36, 36, 'rgba(255,246,223,0.92)', null, 9);
+  text(c, st.won ? 'sunrise — you are out!' : 'front door · 1 brass key', x + w / 2, y + h - 33, 15, INK, 'center', '800');
 }
 
-function drawTopBar(c, st) {
-  c.fillStyle = '#141922'; c.fillRect(0, 0, W, 56);
-  c.fillStyle = GOLD; c.fillRect(0, 56, W, 2);
-  text(c, "🕰  The Clockmaker's Last Room", 22, 29, 24, INK, 'left', '700');
+function drawRoom(c, st, t) {
+  // bright mint walls, warm ceiling lights — the opposite of a dark room
+  const g = c.createLinearGradient(0, 56, 0, 540);
+  g.addColorStop(0, '#d9f6e3'); g.addColorStop(1, '#a8e6cf');
+  c.fillStyle = g; c.fillRect(0, 56, W, 484);
+  // bunting
+  const cols = [CORAL, SUN, SKY, '#ff8fa3', '#90be6d'];
+  for (let i = 0; i < 16; i++) {
+    const bx = 24 + i * 80, by = 74 + Math.sin(i * 0.9) * 7;
+    c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 34, by); c.lineTo(bx + 17, by + 30);
+    c.closePath(); c.fillStyle = cols[i % cols.length]; c.fill();
+  }
+  // store sign + clock (stopped just before midnight rush)
+  box(c, 430, 66, 420, 54, '#0e7c7b', '#095e5d', 14);
+  text(c, "THE MILK FROG'S MIDNIGHT STORE", 640, 94, 23, '#ffffff', 'center', '800');
+  circle(c, 392, 94, 27, '#ffffff', TEAL, 4);
+  c.strokeStyle = INK; c.lineWidth = 3.5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(392, 94); c.lineTo(392, 76); c.moveTo(392, 94); c.lineTo(404, 100); c.stroke();
+  text(c, '11:58', 392, 134, 13, TEAL, 'center', '800');
+  // poster: frog's favourites (a nudge toward the card)
+  box(c, 916, 140, 96, 150, '#fff6df', '#d9a05b', 10);
+  text(c, "FROG'S", 964, 164, 15, CORAL, 'center', '800');
+  text(c, 'FAVOURITES', 964, 186, 11.5, CORAL, 'center', '800');
+  drawIcon(c, 'star', 938, 228, 30); drawIcon(c, 'moon', 964, 228, 30); drawIcon(c, 'melon', 990, 228, 30);
+  text(c, 'members know ♪', 964, 266, 11, INK, 'center', '600');
+  // checkered floor
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) {
+    c.fillStyle = (r + i) % 2 ? '#f7e8c9' : '#8fd8c0';
+    c.fillRect(i * 64, 532 + r * 22, 64, 22);
+  }
+  drawShelf(c, st);
+  drawFridge(c, st, t);
+  drawCounter(c, st);
+  drawFrog(c, 830, 232, 0.98, t, st.won ? 'win' : 'idle');
+  // speech bubble from Tuantuan
+  box(c, 622, 126, 188, 56, '#ffffff', '#d9a05b', 14);
+  c.beginPath(); c.moveTo(786, 182); c.lineTo(812, 206); c.lineTo(750, 182); c.closePath();
+  c.fillStyle = '#ffffff'; c.fill();
+  text(c, st.won ? 'Come back soon ♪' : 'Welcome in! ♪', 716, 147, 17, INK, 'center', '800');
+  text(c, st.won ? '— Tuantuan' : 'the door… locked?!', 716, 169, 14, CORAL, 'center', '700');
+  drawDoor(c, st, t);
+  if (st.hoverLabel && !st.overlay) {
+    const m = st.mouse;
+    box(c, Math.min(m.x + 16, W - 330), Math.max(m.y - 44, 64), 314, 34, 'rgba(23,58,58,0.92)', null, 9);
+    text(c, st.hoverLabel, Math.min(m.x + 16, W - 330) + 14, Math.max(m.y - 44, 64) + 18, 15, '#ffffff', 'left', '700');
+  }
+}
+
+// ---- chrome: title bar, message, inventory ----
+function drawChrome(c, st) {
+  c.fillStyle = '#0b4f4e'; c.fillRect(0, 0, W, 56);
+  text(c, "🐸 The Milk Frog's Midnight Store", 22, 29, 22, '#ffffff', 'left', '800');
   const mm = String(Math.floor(st.elapsed / 60)).padStart(2, '0');
   const ss = String(Math.floor(st.elapsed % 60)).padStart(2, '0');
-  text(c, `⏱ ${mm}:${ss}   ·   ${st.moves} moves`, 640, 29, 19, DIM, 'center');
-  [LAYOUT.hintBtn, LAYOUT.resetBtn].forEach((b, i) => {
-    box(c, b.x, b.y, b.w, b.h, '#232b3a', GOLD, 8);
-    text(c, i === 0 ? '💡 Hint' : '↺ Restart', b.x + b.w / 2, b.y + b.h / 2 + 1, 17, INK, 'center', '700');
+  text(c, `⏱ ${mm}:${ss}   👣 ${st.moves}`, 700, 29, 17, MINT, 'left', '700');
+  [[LAYOUT.hintBtn, '💡 Hint'], [LAYOUT.resetBtn, '↺ Reset']].forEach(([b, label]) => {
+    box(c, b.x, b.y, b.w, b.h, '#12a19e', '#7fd8c8', 9);
+    text(c, label, b.x + b.w / 2, b.y + b.h / 2 + 1, 16, '#ffffff', 'center', '800');
   });
-  // objective ribbon
-  box(c, 300, 66, 680, 34, 'rgba(16,20,28,0.82)', 'rgba(232,182,76,0.55)', 17);
-  text(c, `🎯 ${st.objective}`, 640, 84, 17.5, '#ffe9b0', 'center');
-}
-
-function drawInventory(c, st) {
-  c.fillStyle = '#141922'; c.fillRect(0, 640, W, 80);
-  c.fillStyle = GOLD; c.fillRect(0, 640, W, 2);
-  text(c, '🎒 INVENTORY', 36, 680, 19, DIM, 'left', '700');
-  text(c, st.selected ? 'now click where to use it' : 'click an item to hold it', 36, 704, 13.5, '#8a93a5');
-  const items = ['note', 'brassKey', 'gear', 'crystalKey'];
-  const labels = { note: 'Note', brassKey: 'Brass key', gear: 'Gear', crystalKey: 'Crystal key' };
+  // message + objective strip (full width, above the inventory row)
+  c.fillStyle = '#fff6df'; c.fillRect(0, 596, W, 124);
+  c.fillStyle = SUN; c.fillRect(0, 596, W, 5);
+  text(c, st.message, 24, 614, 18, INK, 'left', '700');
+  text(c, '🎯 ' + st.objective, 24, 636, 15.5, TEAL, 'left', '700');
+  // inventory of what you have found
+  text(c, 'INVENTORY', 24, 682, 14, '#7a6a4a', 'left', '800');
+  text(c, 'click an item to hold it', 24, 704, 12, '#7a6a4a', 'left', '600');
+  const items = ['card', 'iceKey', 'brassKey'];
+  const labels = { card: 'member card', iceKey: 'key in ice', brassKey: 'brass key' };
   items.forEach((id, i) => {
     const x = LAYOUT.invX + i * (LAYOUT.slot + LAYOUT.slotGap), y = LAYOUT.invY;
-    const has = st.inventory.includes(id);
-    const sel = st.selected === id;
-    box(c, x, y, LAYOUT.slot, 62, sel ? '#3a3520' : '#1d2431', sel ? GOLD : '#39404f', 10);
-    if (sel) { rr(c, x, y, LAYOUT.slot, 62, 10); c.fillStyle = 'rgba(232,182,76,0.18)'; c.fill(); }
-    if (has) {
+    const held = hasItem(st, id);
+    box(c, x, y, LAYOUT.slot, 62, held ? '#ffffff' : 'rgba(23,58,58,0.08)',
+      st.selected === id ? CORAL : '#d9c9a3', 10);
+    if (held) {
       drawItemIcon(c, id, x + LAYOUT.slot / 2, y + 24, 40);
-      text(c, labels[id], x + LAYOUT.slot / 2, y + 52, 12.5, sel ? '#ffe9b0' : DIM, 'center', '700');
-    } else {
-      text(c, '?', x + LAYOUT.slot / 2, y + 32, 24, '#39404f', 'center', '700');
-    }
+      text(c, labels[id], x + LAYOUT.slot / 2, y + 52, 11.5, INK, 'center', '800');
+    } else text(c, '·', x + LAYOUT.slot / 2, y + 31, 22, '#c9b995', 'center');
   });
-  // locks progress, right side
-  const locks = [['Keypad', st.drawerOpen], ['Dial safe', st.safeOpen], ['Door', st.won]];
-  text(c, '🔐 LOCKS', 880, 662, 15, DIM, 'left', '700');
-  locks.forEach(([name, open], i) => {
-    const x = 880 + i * 128;
-    box(c, x, 676, 116, 34, open ? 'rgba(47,125,80,0.35)' : '#1d2431', open ? '#57c785' : '#39404f', 8);
-    text(c, `${open ? '✓' : '✕'} ${name}`, x + 58, 694, 15, open ? '#9fe8a8' : DIM, 'center', '700');
+  const locks = [st.registerOpen, st.fridgeOpen, st.won];
+  text(c, 'LOCKS', 640, 682, 14, '#7a6a4a', 'left', '800');
+  locks.forEach((open, i) => {
+    const x = 720 + i * 92;
+    box(c, x, LAYOUT.invY, 82, 62, open ? '#c9f2d4' : '#ffd9d4', open ? '#2b8a3e' : CORAL, 10);
+    text(c, open ? '✓ OPEN' : '🔒 LOCKED', x + 41, LAYOUT.invY + 22, 13, INK, 'center', '800');
+    text(c, ['till', 'fridge', 'door'][i], x + 41, LAYOUT.invY + 46, 12.5, INK, 'center', '800');
   });
+  text(c, 'H = hint · Esc = close', 1040, 682, 13.5, '#7a6a4a', 'left', '600');
 }
 
-function drawMessage(c, st) {
-  if (!st.message) return;
-  c.font = '600 19px Georgia, serif';
-  const w = Math.min(980, c.measureText(st.message).width + 56);
-  box(c, 640 - w / 2, 596, w, 40, 'rgba(13,16,22,0.92)', GOLD, 20);
-  text(c, st.message, 640, 617, 19, INK, 'center');
+// ---- close-up overlays ----
+function overlayPanel(c, title) {
+  c.fillStyle = 'rgba(11,79,78,0.55)'; c.fillRect(0, 0, W, H);
+  box(c, 360, 96, 560, 500, '#fffaf0', '#d9a05b', 20);
+  text(c, title, 640, 140, 27, INK, 'center', '800');
+  box(c, 876, 112, 44, 44, CORAL, '#c94f3d', 10);
+  text(c, '✕', 898, 135, 22, '#ffffff', 'center', '800');
 }
-
-function panel(c, title, subtitle) {
-  c.fillStyle = 'rgba(8,10,15,0.72)'; c.fillRect(0, 56, W, 584);
-  box(c, 340, 96, 600, 500, '#1d2431', GOLD, 16);
-  text(c, title, 640, 140, 30, INK, 'center', '700');
-  if (subtitle) text(c, subtitle, 640, 174, 17, DIM, 'center');
-  box(c, 876, 112, 44, 44, '#2a2f3a', '#8a93a5', 10);
-  text(c, '✕', 898, 135, 22, INK, 'center', '700');
-}
-
-function drawOverlay(c, st) {
+function drawOverlay(c, st, t) {
   const o = st.overlay;
   if (!o) return;
-  if (o === 'painting') {
-    panel(c, '🖼  “The Tower at Dusk”', 'A clue hidden in plain sight…');
-    box(c, 440, 200, 400, 300, '#8a6420', '#5c4212', 8);
-    const sky = c.createLinearGradient(0, 216, 0, 484);
-    sky.addColorStop(0, '#1d2c4e'); sky.addColorStop(1, '#c98a4b');
-    c.fillStyle = sky; c.fillRect(456, 216, 368, 268);
-    circle(c, 764, 258, 26, '#f7ead0'); circle(c, 778, 250, 22, '#26365c');
-    c.fillStyle = '#232f47'; c.fillRect(596, 300, 88, 184);
-    c.fillStyle = '#10182a';
-    c.beginPath(); c.moveTo(584, 304); c.lineTo(640, 236); c.lineTo(696, 304); c.closePath(); c.fill();
-    circle(c, 640, 356, 44, '#fdf6df', GOLD);
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6;
-      text(c, String(i === 0 ? 12 : i), 640 + Math.sin(a) * 33, 356 - Math.cos(a) * 33, 13, '#44403a', 'center', '700');
-    }
-    c.strokeStyle = '#22262f'; c.lineCap = 'round';
-    c.lineWidth = 6; c.beginPath(); c.moveTo(640, 356);
-    c.lineTo(640 + Math.sin(7.4 / 12 * Math.PI * 2) * 24, 356 - Math.cos(7.4 / 12 * Math.PI * 2) * 24); c.stroke();
-    c.lineWidth = 4; c.beginPath(); c.moveTo(640, 356);
-    c.lineTo(640 + Math.sin(24 / 60 * Math.PI * 2) * 35, 356 - Math.cos(24 / 60 * Math.PI * 2) * 35); c.stroke();
-    drawSymbol(c, 'sun', 560, 548, 16, GOLD);
-    drawSymbol(c, 'moon', 640, 548, 16, GOLD);
-    drawSymbol(c, 'star', 720, 548, 16, GOLD);
-    text(c, 'The tower clock stopped at 7:24. Sun, moon, star are carved below.', 640, 580, 16.5, DIM, 'center');
-  } else if (o === 'keypad') {
-    panel(c, '⌨  Desk drawer — keypad lock', 'Three digits. Somewhere in this room, a time is frozen…');
-    box(c, 520, 200, 240, 58, '#0d1420', '#57c785', 10);
-    const shown = (st.keypad + '···').slice(0, 3).split('').join('  ');
-    text(c, shown, 640, 231, 36, '#9fe8a8', 'center', '700', 'monospace');
+  if (o === 'keypad') {
+    overlayPanel(c, '🧾 Register — keypad lock');
+    box(c, 500, 176, 280, 64, '#264653', '#173a3a', 12);
+    text(c, st.keypad.padEnd(3, '·').split('').join(' '), 640, 209, 38, '#7bf1a8', 'center', '800');
+    text(c, 'Three prices, in the order of Tuantuan’s list.', 640, 262, 16, TEAL, 'center', '700');
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
     keys.forEach((k, i) => {
       const x = 516 + (i % 3) * 88, y = 282 + Math.floor(i / 3) * 72;
-      box(c, x, y, 76, 60, '#2a2f3a', '#8a93a5', 10);
-      text(c, k, x + 38, y + 32, 26, INK, 'center', '700');
+      box(c, x, y, 76, 60, '#ffffff', '#d9c9a3', 12);
+      text(c, k, x + 38, y + 31, 26, INK, 'center', '800');
     });
-  } else if (o === 'safe') {
-    panel(c, '🎛  Wall safe — three dials', 'Click a dial to turn it. The bookcase remembers the numbers.');
+  } else if (o === 'dial') {
+    overlayPanel(c, '🧊 Fridge — three icon dials');
+    text(c, 'Click a dial to turn it. The member card remembers the order.', 640, 182, 16, TEAL, 'center', '700');
     st.dials.forEach((v, i) => {
-      const cx = 490 + i * 150, cy = 360;
-      circle(c, cx, cy, 62, '#2a2f3a', GOLD);
-      circle(c, cx, cy, 50, '#39404f', '#8a93a5');
-      for (let n = 0; n < 10; n++) {
-        const a = (n - v) * Math.PI / 5 - Math.PI / 2;
-        text(c, String(n), cx + Math.cos(a) * 38, cy + Math.sin(a) * 38, n === v ? 20 : 14,
-          n === v ? '#ffe9b0' : DIM, 'center', '700');
-      }
-      c.fillStyle = GOLD;
-      c.beginPath(); c.moveTo(cx - 9, cy - 74); c.lineTo(cx + 9, cy - 74); c.lineTo(cx, cy - 60); c.closePath(); c.fill();
-      text(c, '▲ turn', cx, cy + 92, 15, DIM, 'center');
-    });
-    box(c, 540, 492, 200, 56, '#1f6f5b', '#57c785', 12);
-    text(c, 'OPEN SAFE', 640, 521, 22, '#eafff0', 'center', '700');
-  } else if (o === 'door') {
-    panel(c, '🚪  The door — three symbol rings', 'Click a ring to turn it. Then use the crystal key.');
-    st.rings.forEach((sym, i) => {
       const cx = 490 + i * 150, cy = 330;
-      circle(c, cx, cy, 64, '#2a2f3a', GOLD);
-      circle(c, cx, cy, 52, '#39404f', '#8a93a5');
-      drawSymbol(c, sym, cx, cy, 34, '#ffe9b0');
-      text(c, sym.toUpperCase(), cx, cy + 92, 16, DIM, 'center', '700');
+      circle(c, cx, cy, 66, '#e8fbff', '#5aa9c9', 5);
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6;
+        circle(c, cx + Math.cos(a) * 56, cy + Math.sin(a) * 56, 3.5, '#5aa9c9');
+      }
+      drawIcon(c, ICONS[v], cx, cy, 72);
+      text(c, ICONS[v].toUpperCase(), cx, cy + 92, 16, INK, 'center', '800');
     });
-    const ready = st.rings.join() === 'sun,moon,star';
-    text(c, ready ? 'The rings hum in tune… now the crystal key.' : 'Sun wakes, moon watches, star guides — so the note said.',
-      640, 478, 18, ready ? '#9fe8a8' : DIM, 'center');
-    box(c, 500, 506, 280, 56, st.inventory.includes('crystalKey') ? '#31517d' : '#2a2f3a', '#9fe8ff', 12);
-    text(c, '🗝  TURN CRYSTAL KEY', 640, 535, 20, '#e8f7ff', 'center', '700');
-  } else if (o === 'note') {
-    panel(c, '📜  The clockmaker’s note', '');
-    box(c, 450, 210, 380, 320, '#efe3c2', '#a98f5f', 6);
-    const lines = ['“If you are reading this,', 'the room has locked itself', 'again. Forgive an old man', 'his habits:', '',
-      '· my tower keeps the hour', '· my books keep the numbers', '· sun wakes, moon watches,', '   star guides you home.”'];
-    lines.forEach((s, i) => text(c, s, 640, 252 + i * 31, 20, '#4a3a22', 'center'));
+    box(c, 540, 492, 200, 56, TEAL, '#095e5d', 14);
+    text(c, 'OPEN FRIDGE', 640, 521, 19, '#ffffff', 'center', '800');
+  } else if (o === 'list') {
+    overlayPanel(c, '📝 Tuantuan’s shopping list');
+    box(c, 470, 190, 340, 300, '#ffffff', '#d9c9a3', 8);
+    text(c, 'tonight, in this order ♪', 640, 232, 18, CORAL, 'center', '800');
+    ['1.  milk', '2.  pudding', '3.  soda'].forEach((s, i) =>
+      text(c, s, 530, 292 + i * 56, 28, INK, 'left', '800'));
+    text(c, '“Prices are on the shelf tags!” — Tuantuan', 640, 536, 16, TEAL, 'center', '700');
+  } else if (o === 'card') {
+    overlayPanel(c, '💳 Milk Frog Mart member card');
+    box(c, 440, 220, 400, 230, '#ff8fa3', '#c94f6d', 20);
+    box(c, 440, 220, 400, 52, SUN, null, 18);
+    text(c, '★ MILK FROG MART ★', 640, 247, 22, INK, 'center', '800');
+    drawIcon(c, 'star', 540, 340, 64); drawIcon(c, 'moon', 640, 340, 64); drawIcon(c, 'melon', 740, 340, 64);
+    text(c, 'star  →  moon  →  melon', 640, 404, 19, '#7a2340', 'center', '800');
+    text(c, '“My three favourites, in order.” — Tuantuan', 640, 512, 16, TEAL, 'center', '700');
+  } else if (o === 'door') {
+    overlayPanel(c, '🚪 Front door — the last lock');
+    drawFrog(c, 500, 300, 0.62, t, 'idle');
+    text(c, hasItem(st, 'brassKey') ? 'The warm brass key fits!' :
+      hasItem(st, 'iceKey') ? 'A key frozen in ice will not turn…' :
+      'One brass keyhole. No key yet.', 700, 280, 20, INK, 'center', '800');
+    text(c, 'Outside: a quiet street, almost sunrise.', 700, 322, 16, TEAL, 'center', '700');
+    box(c, 560, 420, 280, 60, hasItem(st, 'brassKey') ? TEAL : '#c9b995', '#095e5d', 14);
+    text(c, 'TURN THE KEY 🔑', 700, 451, 20, '#ffffff', 'center', '800');
   } else if (o === 'win') {
-    c.fillStyle = 'rgba(8,10,15,0.45)'; c.fillRect(0, 56, W, 584);
-    box(c, 340, 150, 600, 380, 'rgba(29,36,49,0.96)', GOLD, 18);
-    drawSymbol(c, 'sun', 640, 238, 40, GOLD);
-    text(c, '🎉 YOU ESCAPED!', 640, 322, 44, INK, 'center', '700');
+    c.fillStyle = 'rgba(255,170,90,0.35)'; c.fillRect(0, 0, W, H);
+    box(c, 330, 84, 620, 522, '#fffaf0', '#ffb703', 24);
+    drawFrog(c, 640, 262, 0.72, t, 'win');
+    text(c, '🌅 YOU ESCAPED AT SUNRISE!', 640, 438, 30, INK, 'center', '800');
     const mm = Math.floor(st.elapsed / 60), ss = Math.floor(st.elapsed % 60);
-    text(c, `Out in ${mm}m ${ss}s · ${st.moves} moves · ${st.hintsUsed} hints`, 640, 372, 21, DIM, 'center');
-    text(c, 'The clockmaker tips his hat from the tower window.', 640, 410, 18, DIM, 'center');
-    box(c, 520, 442, 240, 56, '#1f6f5b', '#57c785', 12);
-    text(c, '↺  PLAY AGAIN', 640, 471, 21, '#eafff0', 'center', '700');
+    text(c, `Time ${mm}:${String(ss).padStart(2, '0')} · Moves ${st.moves} · Hints ${st.hintsUsed}`,
+      640, 476, 18, TEAL, 'center', '700');
+    text(c, 'Tuantuan waves: “Come back tomorrow night ♪”', 640, 504, 16, CORAL, 'center', '700');
+    box(c, 520, 532, 240, 48, TEAL, '#095e5d', 14);
+    text(c, '↺ PLAY AGAIN', 640, 557, 19, '#ffffff', 'center', '800');
   }
 }
 
+function hasItem(st, id) { return st.inventory.includes(id); }
+
 function drawScene(c, st, t) {
-  c.clearRect(0, 0, W, H);
-  drawRoomShell(c, t);
-  drawCabinet(c, st);
-  drawDesk(c, st, t);
-  drawPaintingAndSafe(c, st);
-  drawClock(c, st, t);
-  drawDoor(c, st, t);
-  drawTopBar(c, st);
-  drawInventory(c, st);
-  drawMessage(c, st);
-  drawOverlay(c, st);
-  // hover label
-  if (st.hoverLabel && !st.overlay) {
-    c.font = '600 16px Georgia, serif';
-    const w = c.measureText(st.hoverLabel).width + 28;
-    const x = Math.min(W - w - 8, Math.max(8, st.mouse.x - w / 2));
-    const y = Math.max(64, st.mouse.y - 46);
-    box(c, x, y, w, 32, 'rgba(13,16,22,0.92)', GOLD, 16);
-    text(c, st.hoverLabel, x + w / 2, y + 17, 16, INK, 'center');
-  }
+  drawRoom(c, st, t);
+  drawChrome(c, st);
+  drawOverlay(c, st, t);
 }

@@ -1,4 +1,4 @@
-// The Clockmaker's Last Room — make.fun escape-room entry (Node 22, standard library only).
+// The Milk Frog's Midnight Store — make.fun escape-room entry (Node 22, standard library only).
 // The game itself is the static site under game/ (open game/index.html in a desktop
 // browser; it plays offline with no network request). This program hands the entry in:
 // it copies game/ and screenshots/ beside this file into the output directory
